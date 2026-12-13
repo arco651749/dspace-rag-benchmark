@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dSPACE 技術手冊智慧檢索：客戶專案實戰成效</title>
+<meta name="claude:search" content="dSPACE 技術手冊檢索問答系統的方法評比報告。依序說明題目的難處、七種候選方法、LLM 設計的實驗，以及 35 題實務案例的成果；附速度與品質圖、逐題名次重播與完整統計表。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a project case study for reviewers, calm, exact, numbers first
+   IDEA an engineering datasheet: a cobalt title strip, then exact panels on one grid
+   PICTURE recall@k curves that draw themselves, then a rank race that replays every test question
+   COLOUR white ground, ink #0b0d14, cobalt #1240e0 as the one accent, pale #eef2ff zones; night #0a0d18
+   TYPE Space Grotesk 600 for titles and figures + Inter / JhengHei for text
+   LAYOUT strip with finding and six figures; flow row; chart full width; race; tallies side by side; table; notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--sub:light-dark(#4a5068,#a3aac2);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d6dbea,#262d48);--acc:light-dark(#1240e0,#7d97ff);--mute:light-dark(#a3a9bb,#5d6582);--miss:light-dark(#c2410c,#fb8b5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.strip{background:#1240e0;color:#fff}
+.kicker{font-size:15px;color:#c9d5ff;margin:0 0 10px}
+h1{font:600 clamp(30px,4.2vw,46px)/1.08 "Space Grotesk",Inter,"Microsoft JhengHei",sans-serif;letter-spacing:-.02em;margin:0 0 14px;max-width:22em;text-wrap:balance}
+.lead{max-width:66ch;margin:0;color:#e3e9ff}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.heroart{width:100%;height:auto;max-height:400px;overflow:visible}.heroart .sn{font:600 21px Inter,"Microsoft JhengHei",sans-serif;fill:#fff;font-variant-numeric:tabular-nums}.heroart .sl{font:13px Inter,"Microsoft JhengHei",sans-serif;fill:#c9d5ff}.heroart .sr{stroke:rgba(255,255,255,.35)}
+.heroart .pg{fill:rgba(255,255,255,.14);opacity:0;animation:pgin .5s forwards}
+.heroart .ln{stroke:rgba(255,255,255,.28);stroke-width:1.5}
+.heroart .hit{animation:pgin .5s forwards,hit .4s 1.7s forwards}
+.heroart .mag{animation:scan 1.8s cubic-bezier(.45,.05,.3,1) forwards}
+.heroart .tag{opacity:0;animation:pgin .4s 1.9s forwards;font:600 13px Inter,"Microsoft JhengHei",sans-serif;fill:#0b0d14}
+@keyframes pgin{to{opacity:1}}
+@keyframes hit{to{fill:#ffc933}}
+@keyframes scan{0%{transform:translate(-150px,-80px)}35%{transform:translate(80px,-44px)}68%{transform:translate(-64px,76px)}100%{transform:translate(0px,0px)}}
+.heroart .zoom{transform:translate(224px,146px) scale(2.3) translate(-224px,-146px);animation:zscan 1.8s cubic-bezier(.45,.05,.3,1) forwards}
+@keyframes zscan{0%{transform:translate(224px,146px) scale(2.3) translate(-74px,-66px)}35%{transform:translate(224px,146px) scale(2.3) translate(-304px,-102px)}68%{transform:translate(224px,146px) scale(2.3) translate(-160px,-222px)}100%{transform:translate(224px,146px) scale(2.3) translate(-224px,-146px)}}
+.heroart .zp{fill:rgba(255,255,255,.22)}.heroart .zp.zh{fill:#ffc933}
+.heroart .zl{stroke:rgba(255,255,255,.5);stroke-width:1.3}.heroart .zl.zh{stroke:rgba(11,13,20,.5)}.heroart .zk{stroke:#1240e0;stroke-width:2.2}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.heroart{max-height:280px}}
+.teaser{max-width:66ch;margin:16px 0 0;padding:10px 14px;background:rgba(255,255,255,.14);border-left:3px solid #ffc933;font-weight:600}.teaser b{color:#ffd95a;font-size:1.15em}
+.ex{border:1px solid var(--line);border-left:3px solid var(--acc);padding:16px 18px;margin-top:22px}
+.ex .eq{font-size:18px;font-weight:600;margin:2px 0 12px}.ex .el{font-size:14px;color:var(--sub);margin:0}
+.exr{display:grid;grid-template-columns:11em minmax(0,1fr) 5em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.exr .tk{height:12px;background:var(--zone)}.exr .tk i{display:block;height:100%;width:0;background:var(--mute);transition:width 1s cubic-bezier(.3,.7,.2,1)}
+.exr.k .tk i{background:var(--acc)}.exr.k{font-weight:600}.exr .rk{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex.on .tk i{width:var(--w)}
+.bens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.bens>div{border:1px solid var(--line);border-top:3px solid var(--acc);padding:16px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.bens.on>div{opacity:1;transform:none}
+.bens b{display:block;font-size:17px;margin-bottom:6px}
+.bens p{margin:0;font-size:15px;line-height:1.6;color:var(--sub)}
+.bens .ev{margin-top:8px;font-size:14px;color:var(--acc);font-weight:600}
+@media(max-width:860px){.bens{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.bens{grid-template-columns:minmax(0,1fr)}}
+.caveat{font-size:14px;color:var(--sub);margin:14px 0 0}
+@media(max-width:600px){.exr{grid-template-columns:7.5em minmax(0,1fr) 4.2em;font-size:14px}}
+.credit{max-width:72ch;margin:20px 0 0;padding-left:12px;border-left:3px solid #e0a800;font-weight:600}
+.stp{font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--acc);margin:0 0 6px}.hardb .stp{color:#ffc933}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:18px;counter-reset:k}
+.steps>div{background:var(--bg);border-top:3px solid var(--acc);padding:14px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.steps.on>div{opacity:1;transform:none}
+.steps b{display:block;font-size:16px;margin-bottom:6px}.steps b::before{counter-increment:k;content:counter(k) "　";color:var(--acc)}
+.steps p{margin:0;font-size:14px;line-height:1.6;color:var(--sub)}
+@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.steps{grid-template-columns:minmax(0,1fr)}}
+.legend li span{display:block;padding-left:calc(1.2em + 1em);font-size:14px;color:var(--sub)}.legend li{margin:0 0 8px}.legend .lg{font-weight:600;color:var(--ink)}.lnote{margin-top:6px!important}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;margin-top:26px}
+.fg{border-top:1px solid rgba(255,255,255,.35);padding-top:10px}
+.fg b{display:block;font:600 clamp(24px,2.6vw,30px)/1.15 "Space Grotesk",sans-serif;white-space:nowrap}
+.fg span{font-size:14px;color:#d6dfff}
+h2{font:600 clamp(22px,2.4vw,26px)/1.2 "Space Grotesk",Inter,"Microsoft JhengHei",sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+.note{color:var(--sub);font-size:15px;margin:0 0 18px;max-width:72ch}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;counter-reset:s}
+.st{position:relative;padding:14px 16px 14px 0;border-top:2px solid var(--line)}
+.st b{display:block;font-weight:600;font-size:15px}
+.st span{display:block;color:var(--sub);font-size:14px;line-height:1.45}
+.st.on{border-top-color:var(--acc)}
+.st.on b{color:var(--acc)}
+.fig{position:relative;height:380px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,"Microsoft JhengHei",sans-serif;fill:var(--sub)}
+.fig .ln{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.fig .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:dr 1.6s cubic-bezier(.3,.7,.2,1) forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.chip i{width:18px;height:3px;background:var(--mute)}
+.chip[aria-pressed=false]{color:var(--sub);opacity:.6}
+.chip.k i{background:var(--acc)}.chip.f i{background:var(--ink)}
+.qcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:baseline;border-left:3px solid var(--acc);background:var(--zone);padding:12px 16px;margin-bottom:14px}
+.qcard .no{font:600 26px/1 "Space Grotesk",sans-serif;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qcard .qt{font-size:17px;font-weight:600}
+.qcard .meta{grid-column:2;color:var(--sub);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+button,select{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover,select:hover,.chip:hover{border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#play{background:var(--acc);color:#fff;border-color:var(--acc);min-width:7em}
+input[type=range]{flex:1 1 200px;accent-color:var(--acc);height:44px}
+.grp{font-size:14px;color:var(--sub);padding:12px 0 2px;font-weight:600}
+.row{display:grid;grid-template-columns:11em minmax(0,1fr) 3.2em;align-items:center;gap:10px;height:32px}
+.row .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.key .nm{color:var(--acc);font-weight:600}
+.trk{position:relative;height:100%;background:linear-gradient(90deg,var(--zone) 0 82%,transparent 82% 86%,var(--zone) 86% 92%,transparent 92% 94%,var(--zone) 94% 100%)}
+.trk::before{content:"";position:absolute;left:0;width:82%;top:50%;border-top:1px dashed var(--line)}
+.top3{position:absolute;left:0;top:0;bottom:0;width:calc(82% * 2.5 / 19);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--mute);transition:left .7s cubic-bezier(.3,.7,.2,1),background .3s}
+.dot.good{background:var(--acc)}
+.dot.miss{background:transparent;border:2px solid var(--miss)}
+.dot.none{opacity:0}
+.row .rk{font:600 15px "Space Grotesk",sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.axis{display:grid;grid-template-columns:11em minmax(0,1fr) 3.2em;gap:10px;font-size:13px;color:var(--sub)}
+.axis .ax{position:relative;height:20px}
+.axis .ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.bar{display:grid;grid-template-columns:12.5em minmax(0,1fr) 5em;gap:10px;align-items:center;height:28px;font-size:14px}
+.bar .tb{height:12px;background:var(--bg);position:relative}
+.bar .tb i{position:absolute;left:0;top:0;bottom:0;background:var(--mute);transition:width .6s}
+.bar.key .tb i{background:var(--acc)}
+.bar .v{font:600 14px "Space Grotesk",sans-serif;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--sub);font-size:14px}
+tr.key td{color:var(--acc);font-weight:600}
+tr.sec td{color:var(--sub);font-size:13px;font-weight:600;text-align:left;padding-top:16px}
+td.best{font-weight:600;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+ul{padding-left:1.2em;margin:0}li{margin-bottom:8px}
+h3{font:600 17px/1.3 Inter,"Microsoft JhengHei",sans-serif;margin:0 0 10px}
+.foot{color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
+.code{display:inline-block;min-width:2.2em;padding:1px 6px;border:1px solid var(--line);font:600 14px "Space Grotesk",sans-serif;text-align:center;white-space:nowrap}
+.code.k{background:var(--acc);border-color:var(--acc);color:#fff}
+table.wrapt td,table.wrapt th{white-space:normal;text-align:left;vertical-align:top}
+table.wrapt td:first-child,table.wrapt th:first-child{white-space:nowrap}
+.verdict tr{opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.verdict.on tr{opacity:1;transform:none}
+.verdict tr.key td{color:var(--ink);font-weight:400}.verdict tr.key{background:var(--zone)}
+.sq .pt{opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.2);transition:opacity .5s,transform .6s cubic-bezier(.3,1.4,.5,1)}
+.sq.on .pt{opacity:1;transform:none}
+.sq text.lb{fill:var(--ink)}.sq text.lb.k{fill:var(--acc);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-top:4px solid var(--mute);padding:16px;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.cards.on .card{opacity:1;transform:none}
+.card.k{border-top-color:var(--acc);background:var(--zone)}.card.d{border-top-color:var(--ink)}
+.card .hd{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font-size:22px;font-weight:600;line-height:1.2}
+.card .tag{color:var(--ink,inherit)}
+.card .big{color:var(--sub)}
+.card.k .tag,.card.k .big{color:var(--acc)}
+.card .why{font-size:15px;line-height:1.6;color:var(--sub);margin:0}
+.hardb{background:#0b0d14;color:#fff}.hardb h2{color:#fff}.hardb .note{color:#b9c0d8}
+.kbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:18px 0 22px;padding:16px 0;border-top:1px solid #2a3050;border-bottom:1px solid #2a3050}
+.kbs div b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.15;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kbs div span{font-size:14px;color:#b9c0d8}
+@media(max-width:860px){.kbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.kbs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.hd2{border-top:3px solid #e0a800;padding:14px 4px 0 0;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+.hards.on .hd2{opacity:1;transform:none}
+.hd2 .n{display:block;font-size:30px;font-weight:700;line-height:1.15;color:#ffc933;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hd2 .t{display:block;font-size:17px;font-weight:600;margin:6px 0 6px}
+.hd2 p{margin:0;font-size:15px;line-height:1.6;color:#c9cfe2}
+@media(max-width:860px){.hards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.hards{grid-template-columns:minmax(0,1fr)}}
+.legend{font-size:15px;color:var(--sub);margin:16px 0 0}
+.legend .lh{font-weight:600;margin:0 0 4px}.legend ul{list-style:none;margin:0 0 6px;padding:0}.legend li{margin:2px 0}.legend b{display:inline-block;width:1.2em;color:var(--ink,inherit)}.legend p{margin:0}.legend .lcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.legend .lg{font-size:13px;margin:0 0 2px}@media(max-width:480px){.legend .lcols{grid-template-columns:minmax(0,1fr)}}.legend.top{margin:12px 0 22px;padding:12px 16px;border-left:3px solid var(--acc);background:var(--zone,transparent)}
+details.more>summary{list-style:none;cursor:pointer;border-top:1px solid var(--line);color:var(--acc);font-weight:600;padding-top:20px;padding-bottom:20px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary .wrap{display:block}
+details.more>summary .wrap::before{content:"＋ "}details.more[open]>summary .wrap::before{content:"－ "}
+@media(max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cv{background:var(--zone);padding:12px 16px;margin-top:12px;font-size:15px}
+.cv p{margin:0 0 8px}
+@media(max-width:860px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}.cols,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:300px}.row,.axis{grid-template-columns:6.5em minmax(0,1fr) 2.6em;gap:6px}.row .nm{font-size:13px}.bar{grid-template-columns:8.5em minmax(0,1fr) 4.2em;font-size:13px}table{font-size:13px}th,td{padding:6px 4px}.axis .ax span.o{display:none}}
+</style>
+</head>
+<body>
+<header class="band strip"><div class="wrap hero"><div>
+<p class="kicker">企業技術文件檢索問答 · 混合檢索成效報告</p>
+<h1 id="h1"><span style="display:inline-block">dSPACE 技術手冊</span><span style="display:inline-block">智慧檢索：</span><span style="display:inline-block">客戶專案實戰成效</span></h1>
+<p class="lead" id="lead"></p>
+<p class="teaser" id="teaser"></p>
+</div><svg id="heroart" class="heroart" viewBox="0 0 360 356" role="img" aria-label="在 42,992 頁、超過 10,800,000 個英文字、31,681 個章節的手冊中，放大鏡找到答案所在的那一頁"></svg>
+</div></header>
+
+<section class="band hardb"><div class="wrap">
+<p class="stp">1　題目的難處</p>
+<h2>為什麼這件事很難</h2>
+<div class="kbs" id="kbs"></div>
+<div class="hards" id="hards"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="stp">2　候選方案</p>
+<h2>分兩段：先粗選候選頁，再重排決定先讀哪頁</h2>
+<div class="legend"><div class="lcols"><div><p class="lg">粗選：從 42,992 頁找出候選頁</p><ul>
+<li><b>A</b>　BM25 關鍵字搜尋<span>擅長料號、型號</span></li>
+<li><b>B</b>　向量搜尋 (EmbeddingGemma 2)<span>擅長概念、說明類問題</span></li>
+<li><b>C</b>　清單合併 A＋B<span>兩邊都排前面的頁往前，不用模型</span></li>
+</ul></div><div><p class="lg">重排：把候選頁前 20 名重新排序</p><ul>
+<li><b>D</b>　Google Decision<span>雲端打分數，付費</span></li>
+<li><b>E</b>　qwen3.5 4B<span>本機語言模型讀完再排</span></li>
+<li><b>F</b>　EmbeddingGemma 2<span>比對問句與頁面的相似度</span></li>
+<li><b>G</b>　Laya<span>本機重排模型 (844 MB)</span></li>
+</ul></div></div><p class="lnote">組合寫成「C→D」：先用 C 粗選，再用 D 重排前 20 名。重排只改順序，不會找回粗選漏掉的頁；D 會把候選頁內文送到 Google，其他方法都在本機。</p></div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap">
+<p class="stp">3　LLM 如何規劃與設計實驗</p>
+<h2>把「哪個方法好」變成可以量的數字</h2>
+<div class="steps" id="steps"></div>
+<p class="credit" id="credit"></p>
+</div></section>
+
+<section class="band strip"><div class="wrap">
+<p class="stp" style="color:#c9d5ff">4　用真實案例得到的成果</p>
+<h2 style="color:#fff">要最準用 C→D，要快又免費用 C</h2>
+<div class="figs" id="figs"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="cards" id="cards"></div>
+<div class="ex" id="ex"></div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap">
+<h2 id="sqh">越靠左上越好：又快又準</h2>
+<p class="note">橫軸：重排每題多花的秒數 (對數刻度)；縱軸：MRR，越高越準。皇冠是推薦的兩種方法，虛線圓是估計值、沒有實測。A、B 單用的秒數是查詢時間、不是重排時間，所以沒有畫上。</p>
+<div class="fig" style="background:var(--bg)"><svg id="sq" class="sq" role="img" aria-label="各方法速度與品質"></svg></div>
+<p class="caveat" id="caveat"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="stp">5　對企業的好處</p>
+<h2>把散在幾萬頁文件裡的知識，變成每位工程師都查得到的答案</h2>
+<div class="bens" id="bens"></div>
+</div></section>
+
+<details class="more" id="more"><summary class="band"><span class="wrap">看完整數據：總評表、qwen 速度、逐題重播、統計表、回答抽測、專案摘要</span></summary>
+
+<section class="band"><div class="wrap">
+<h2>總評：哪個快、哪個好</h2>
+<p class="note">品質取每種重排方法表現最好的那一種組合；各組合的完整數字見下方「完整統計」。</p>
+<div class="scroll"><table class="wrapt verdict" id="verdict"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>E (qwen) 的速度</h2>
+<div class="scroll"><table class="wrapt">
+<thead><tr><th>E 跑在哪裡</th><th>讀取速度</th><th>每題時間</th><th>依據</th></tr></thead>
+<tbody>
+<tr><td>本機 CPU (Intel Core 5 210H)</td><td>約 68 token/秒</td><td id="tcpu"></td><td>35 題實測 (A→E)</td></tr>
+<tr><td>本機內顯 (Intel Graphics，Vulkan)</td><td>中位數 84 token/秒</td><td id="tigpu"></td><td>35 題實測 (C→E)</td></tr>
+<tr><td>獨立顯卡 RTX 4060</td><td>1,611 token/秒</td><td>約 9–14 秒</td><td><a href="https://modelfit.io/r/jyyepzew5b/" style="color:var(--acc)">ModelFit 公開實測</a>換算，未實測</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:12px">E 每題要讀約 11,700 token 的候選頁、只輸出約 50 token，速度幾乎由讀取速度決定。內顯比 CPU 快約 1.6 倍，仍不適合邊等邊答。</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>系統流程</h2>
+<p class="note">關鍵字與向量各自擅長不同類型的問題，所以兩路同時粗選再合併；粗選必做、重排可選。</p>
+<div class="flow">
+<div class="st"><b>工程師提問</b><span>中文、客戶情境</span></div>
+<div class="st"><b>轉成英文查詢</b><span>採用手冊術語</span></div>
+<div class="st on"><b>A + B 雙路粗選</b><span>BM25 與向量各取前 50 名</span></div>
+<div class="st on"><b>C 合併清單</b><span>reciprocal rank fusion</span></div>
+<div class="st"><b>重排 (可選)</b><span>D 等方法重排前 20 名</span></div>
+<div class="st"><b>讀整頁、作答</b><span>繁體中文，每個數值附手冊頁碼</span></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="rh2">答案頁進入前 k 名的題數 (recall@k)</h2>
+<p class="note" id="rnote"></p>
+<div class="chips" id="chips"></div>
+<div class="fig"><svg id="rc" role="img" aria-label="recall@k 曲線"></svg></div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap">
+<h2>逐題名次重播</h2>
+<p class="note">每一列是一種排序方法，圓點是它把答案頁排在第幾名：越靠左越好，藍色為前 3 名，空心為沒找到。</p>
+<div class="qcard" aria-live="polite"><div class="no" id="qno"></div><div class="qt" id="qt"></div><div class="meta" id="qm"></div></div>
+<div class="ctl">
+<button id="play" type="button">播放</button>
+<button id="prev" type="button">上一題</button>
+<button id="next" type="button">下一題</button>
+<select id="grp" aria-label="題組"><option value="all">全部 35 題</option><option value="recent">近期實際查詢 11 題</option><option value="1130">11/30 實務題 24 題</option></select>
+<input id="pos" type="range" min="0" value="0" aria-label="題號">
+</div>
+<div style="background:var(--bg);padding:8px 12px 12px">
+<div class="axis"><span></span><div class="ax" id="ax"></div><span></span></div>
+<div id="race"></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--zone);padding-top:0"><div class="wrap cols">
+<div><h3>累計：前 3 名的題數</h3><div id="tally"></div></div>
+<div><h3>累計：前 10 名的題數</h3><div id="tally10"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>完整統計</h2>
+<p class="note">MRR 為 1/名次 的平均，沒找到算 0；平均名次只計找到的題。加底線者為該欄最佳值。秒數為每題中位數，分成兩欄：「粗選」是找出候選頁的時間 (以 C 為基礎的方法要跑 A 和 B，取兩者相加)，「重排加時」是粗選之後再重排多花的時間；一題的總時間是兩欄相加。A 的 10.63 秒是評測當時的數字；評測後 (2026-12-12) 為 BM25 加上索引，同一批題目的中位數降到約 0.8 秒，排序結果不變。</p>
+<div class="tabs" id="tabs"><button type="button" data-g="all" aria-pressed="true">全部 35 題</button><button type="button" data-g="recent" aria-pressed="false">近期 11 題</button><button type="button" data-g="1130" aria-pressed="false">11/30 24 題</button></div>
+<div class="scroll"><table id="tbl"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>最終回答抽測：12 題、70 個數值，全部和手冊原頁相符</h2>
+<p class="note" style="margin:0 0 12px">名次只說明「找對頁」。2026-12-12 另外抽 12 題 (11/30 實戰題 8 題、近期查詢 4 題，依比例隨機抽)，由看不到答案頁的 LLM 依正式流程查手冊作答，再核對答案裡的每個數值。</p>
+<div class="scroll"><table class="wrapt">
+<thead><tr><th>檢查項目</th><th>結果</th><th>怎麼檢查</th></tr></thead>
+<tbody>
+<tr><td>答案裡的數值出現在它引用的那一頁</td><td style="white-space:nowrap"><b>70 / 70</b></td><td>程式逐一比對手冊文字</td></tr>
+<tr><td>結論與手冊相符</td><td style="white-space:nowrap"><b>12 / 12</b></td><td>逐題讀引用頁的原文段落；其中 1 題手冊沒有答案，回答也如實說查不到</td></tr>
+<tr><td>引用到人工標註的答案頁</td><td style="white-space:nowrap">9 / 12</td><td>另外 3 題引用的是內容相同或可推得相同結論的其他頁</td></tr>
+<tr><td>回答完整</td><td style="white-space:nowrap">10 / 12</td><td>1 題結論正確但靠推論，沒找到直接寫明的那一頁；1 題答對「有 FPGA」但沒找到型號</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:12px">限制：作答與複核都是 LLM (Claude)，數值比對由程式完成，沒有請工程師開 PDF 原頁逐一核對；只抽 12 題；圖片裡的資訊 (接線圖、腳位圖) 不在比對範圍。</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+<div><h3>實驗設計</h3><ul>
+<li>評測集 35 題：2026-11-30 整理的 24 題台灣某轉型使用 dSPACE 的 POWER 大廠專案實戰題，加上 2026-12-03 至 12-11 工程師實際查詢的 11 題；答案頁由人工標出，取排最前的一頁。</li>
+<li>知識庫：dSPACE Release 2025-A 手冊加 RTMaps、AURELION 25.4，共 199 本、42,992 頁。</li>
+<li>A、B 各取前 50 名合併成 C；D、E、F、G 各自重排 A 與 C 的前 20 名，加上 A、B、C，共 11 種排序。</li>
+<li>速度在同一台筆電 (Intel Core 5 210H、16 GB、只有內顯) 上測得；A→E 在 CPU 上跑，C→E 在內顯 (Vulkan) 上跑。</li>
+</ul>
+<h3 style="margin-top:20px">依數據做的決定</h3><ul>
+<li>每題都同時跑 A 與 B，照 C 的順序讀頁：免費，合併本身不另外花時間。</li>
+<li>F 只當參考，不再併進 C：C→F 反而讓 MRR 下降。</li>
+<li>G 不用：兩種組合都是最後兩名。</li>
+<li>E 等有獨立顯卡再評估即時使用。</li>
+<li>D 只送可外送的手冊：AURELION 手冊頁一律不送、排最後。</li>
+</ul></div>
+<div><h3>限制</h3><ul>
+<li>樣本仍少，一題差 1、2 名就會改變排名，數字只看趨勢。</li>
+<li>近期題目明顯較難 (C 的 MRR <span id="mrr-r"></span> 對 <span id="mrr-o"></span>)。</li>
+<li>名次比較只看答案頁排第幾名；最終回答只抽測 12 題，且由 LLM 複核，沒有人工逐頁核對。</li>
+<li>獨立顯卡的秒數是依公開數據換算的估計，未實測。</li>
+<li>「MicroLabBox II 的 FPGA」一題原本只把規格總表那一頁標為答案頁，各方法都沒把它排進候選。2026-12-12 複查：抽字沒有問題，另一頁同樣寫明答案的頁面被 C 與 C→D 排在第 1 名，已補列為答案頁並重算。規格總表頁本身 (多項規格擠在同一頁) 仍排不上來，是待改善的弱點。</li>
+<li>上述弱點試過一種修法：把頁面切成約 900 字的小段各算一個向量 (只切每題向量前 100 名的頁面，共 1,743 頁)。向量 (B) 的 MRR 由 0.575 升到 0.650，那一頁由第 209 名升到第 9 名；但合併清單 (C) 有得有失 (第 1 名 16 → 19 題，最差名次 12 → 17)。完整索引要在這台電腦上跑約 8 小時，目前沒有採用，等有獨立顯卡或實際遇到查不到的情況再評估。</li>
+</ul>
+<h3 style="margin-top:20px">專案摘要 (Project summary)</h3>
+<div class="cv" lang="zh-Hant"><p>建置本機運作的技術手冊檢索問答系統 (199 冊、42,992 頁)，結合 BM25 與 EmbeddingGemma 2 向量檢索；以實務題目建立 35 題評測集比較 11 種排序組合，答案頁最差名次從第 35 名改善到第 8 名，MRR 0.726。</p><p style="margin:0">依實測選定免費的合併清單為預設、付費重排為選配，並實測本機語言模型在 CPU 與內顯的速度、估算獨立顯卡效益，作為硬體採購依據。</p></div>
+<div class="cv" lang="en"><p>Built an on-premise retrieval and Q&amp;A system over 199 technical manuals (42,992 pages) combining BM25 with dense retrieval; benchmarked 11 ranking configurations on 35 real queries, cutting the worst-case answer rank from 35 to 8 (MRR 0.726).</p><p style="margin:0">Chose free rank fusion as the default and paid reranking as an option from measured results, and benchmarked local LLM reranking on CPU and integrated GPU to inform hardware purchasing.</p></div>
+</div>
+</div></section>
+
+</details>
+
+<footer class="band foot"><div class="wrap" id="stamp"></div></footer>
+
+<script>
+{
+const D={"rows": [{"group": "recent", "date": "12-03", "q": "EMH 用了 FPGA 的話，客戶就不能用自己的 FPGA CODE 了嗎？", "ranks": {"A": 12, "V": 3, "F": 4, "B": 2, "L": 7, "E": 2, "C": 18, "FB": 3, "FL": 6, "FE": 3, "FC": 4}, "seconds": {"A": 13.49, "V": 0.08, "L": 52.4, "E": 205.4, "C": 1.08, "FB": 0.1, "FL": 48.42, "FE": 113.5, "FC": 0.71}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-03", "q": "SCLX_EMH_USB 的功能是什麼？可以用在 FPGA 板卡嗎？", "ranks": {"A": 1, "V": null, "F": 3, "B": 10, "L": 4, "E": 3, "C": 10, "FB": 16, "FL": 3, "FE": 4, "FC": 6}, "seconds": {"A": 9.51, "V": 0.074, "L": 56.7, "E": 235.4, "C": 1.06, "FB": 0.06, "FL": 53.94, "FE": 156.34, "FC": 0.6}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "DS6651 有幾路 AO、範圍多少？", "ranks": {"A": 3, "V": 4, "F": 2, "B": 2, "L": 3, "E": 2, "C": 1, "FB": 3, "FL": 4, "FE": 2, "FC": 1}, "seconds": {"A": 11.35, "V": 0.089, "L": 61.5, "E": 252.5, "C": 0.62, "FB": 0.07, "FL": 54.44, "FE": 154.88, "FC": 0.65}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "MicroAutoBox III 的 DS1511、DS1513 有幾路 AO？", "ranks": {"A": 7, "V": 4, "F": 1, "B": 1, "L": 1, "E": 3, "C": 2, "FB": 4, "FL": 4, "FE": 2, "FC": 2}, "seconds": {"A": 11.13, "V": 0.082, "L": 59.8, "E": 215.2, "C": 0.62, "FB": 0.08, "FL": 60.23, "FE": 174.46, "FC": 0.64}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "MicroAutoBox II 的處理器、電源、溫度？", "ranks": {"A": 35, "V": 5, "F": 12, "B": null, "L": null, "E": null, "C": null, "FB": 15, "FL": 4, "FE": 6, "FC": 6}, "seconds": {"A": 11.58, "V": 2.674, "L": 43.6, "E": 171.3, "C": 0.57, "FB": 0.07, "FL": 47.51, "FE": 135.64, "FC": 0.6}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "MicroLabBox II 哪些接頭提供 AI、AO、DIO、CAN？", "ranks": {"A": 3, "V": 6, "F": 2, "B": 4, "L": 6, "E": 1, "C": 2, "FB": 6, "FL": 6, "FE": 11, "FC": 2}, "seconds": {"A": 11.15, "V": 2.351, "L": 49.8, "E": 194.0, "C": 0.44, "FB": 0.08, "FL": 48.09, "FE": 130.48, "FC": 0.57}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "MicroLabBox II 有 CAN 嗎？", "ranks": {"A": 5, "V": 1, "F": 1, "B": 1, "L": 5, "E": 1, "C": 1, "FB": 1, "FL": 2, "FE": 1, "FC": 1}, "seconds": {"A": 9.39, "V": 2.593, "L": 51.3, "E": 196.1, "C": 0.5, "FB": 0.06, "FL": 50.89, "FE": 146.07, "FC": 0.62}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "MicroLabBox II 有 FPGA 嗎？", "ranks": {"A": 3, "V": 1, "F": 1, "B": 1, "L": 3, "E": 3, "C": 1, "FB": 1, "FL": 4, "FE": 1, "FC": 1}, "seconds": {"A": 9.09, "V": 0.059, "L": 54.1, "E": 204.3, "C": 0.58, "FB": 0.07, "FL": 48.98, "FE": 118.96, "FC": 0.59}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "MicroLabBox II 有幾路 AI、AO、DIO？", "ranks": {"A": 3, "V": 1, "F": 2, "B": 1, "L": 2, "E": 3, "C": 5, "FB": 1, "FL": 1, "FE": 3, "FC": 6}, "seconds": {"A": 13.43, "V": 0.114, "L": 104.3, "E": 253.5, "C": 0.55, "FB": 0.07, "FL": 49.34, "FE": 134.26, "FC": 0.54}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-08", "q": "dSPACE 有哪些像 MicroLabBox 這類的單機設備？", "ranks": {"A": 23, "V": 3, "F": 10, "B": null, "L": null, "E": null, "C": null, "FB": 3, "FL": 2, "FE": 1, "FC": 5}, "seconds": {"A": 7.57, "V": 0.093, "L": 55.1, "E": 248.5, "C": 0.59, "FB": 0.08, "FL": 44.18, "FE": 98.61, "FC": 0.59}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "recent", "date": "12-11", "q": "FPGA_BLOCKSET_2 用 Verilog 寫的話，編譯和載入流程是什麼？", "ranks": {"A": 1, "V": 9, "F": 1, "B": 3, "L": 11, "E": 2, "C": 4, "FB": 9, "FL": 6, "FE": 2, "FC": 4}, "seconds": {"A": 10.71, "V": 0.088, "L": 59.9, "E": 216.5, "C": 0.81, "FB": 2.37, "FL": 49.56, "FE": 148.2, "FC": 0.57}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6241 的類比輸出電壓範圍是多少？有幾路？", "ranks": {"A": 2, "V": 2, "F": 2, "B": 1, "L": 1, "E": 3, "C": 1, "FB": 2, "FL": 1, "FE": 2, "FC": 1}, "seconds": {"A": 15.34, "V": 3.454, "L": 56.0, "E": 237.6, "C": 1.01, "FB": 0.07, "FL": 50.35, "FE": 147.67, "FC": 0.66}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6241 的 20 路類比輸出全部一起用時，電流上限是多少？", "ranks": {"A": 1, "V": 2, "F": 1, "B": 1, "L": 5, "E": 1, "C": 1, "FB": 2, "FL": 6, "FE": 1, "FC": 1}, "seconds": {"A": 9.3, "V": 0.06, "L": 51.1, "E": 229.8, "C": 0.82, "FB": 0.07, "FL": 52.36, "FE": 150.82, "FC": 0.5}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6101 的類比輸入可以量負電壓嗎？", "ranks": {"A": 4, "V": 1, "F": 2, "B": 1, "L": 13, "E": 1, "C": 4, "FB": 1, "FL": 13, "FE": 1, "FC": 4}, "seconds": {"A": 9.16, "V": 0.058, "L": 61.6, "E": 253.0, "C": 0.92, "FB": 0.07, "FL": 53.66, "FE": 150.18, "FC": 0.55}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6101 彈性輸入的類比量測範圍和取樣率是多少？", "ranks": {"A": 2, "V": 1, "F": 2, "B": 1, "L": 12, "E": 1, "C": 1, "FB": 1, "FL": 14, "FE": 1, "FC": 1}, "seconds": {"A": 10.53, "V": 0.059, "L": 64.8, "E": 265.3, "C": 1.83, "FB": 0.07, "FL": 56.88, "FE": 166.3, "FC": 0.66}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6101 的數位輸出要輸出 5 V，需要接什麼？", "ranks": {"A": 2, "V": 1, "F": 1, "B": 1, "L": 3, "E": 1, "C": 1, "FB": 1, "FL": 1, "FE": 1, "FC": 1}, "seconds": {"A": 13.4, "V": 0.076, "L": 65.0, "E": 275.9, "C": 0.82, "FB": 0.07, "FL": 65.18, "FE": 187.24, "FC": 0.61}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6101 數位輸入的門檻電壓可以調嗎？範圍多少？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 3, "E": 4, "C": 1, "FB": 1, "FL": 3, "FE": 2, "FC": 1}, "seconds": {"A": 10.1, "V": 0.052, "L": 63.6, "E": 281.4, "C": 0.85, "FB": 0.06, "FL": 55.18, "FE": 161.61, "FC": 0.54}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6202 的數位輸出每路最大電流是多少？", "ranks": {"A": 1, "V": 4, "F": 2, "B": 3, "L": 1, "E": 2, "C": 1, "FB": 4, "FL": 1, "FE": 2, "FC": 1}, "seconds": {"A": 10.16, "V": 0.059, "L": 48.3, "E": 200.1, "C": 1.76, "FB": 0.06, "FL": 49.04, "FE": 148.7, "FC": 0.57}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6202 可以不接外部電源直接輸出 5 V 嗎？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 7, "E": 1, "C": 1, "FB": 1, "FL": 9, "FE": 1, "FC": 1}, "seconds": {"A": 11.61, "V": 0.075, "L": 64.7, "E": 261.4, "C": 0.86, "FB": 0.07, "FL": 62.19, "FE": 180.45, "FC": 0.54}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6651 的類比輸出電壓範圍和輸出電流是多少？", "ranks": {"A": 9, "V": 2, "F": 4, "B": 2, "L": 9, "E": 1, "C": 1, "FB": 2, "FL": 9, "FE": 1, "FC": 1}, "seconds": {"A": 10.95, "V": 0.071, "L": 59.0, "E": 238.1, "C": 1.13, "FB": 0.08, "FL": 56.44, "FE": 162.48, "FC": 0.57}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6651 的類比輸入有哪些量程？", "ranks": {"A": 10, "V": 4, "F": 4, "B": 4, "L": 12, "E": 1, "C": 2, "FB": 4, "FL": 17, "FE": 2, "FC": 2}, "seconds": {"A": 5.76, "V": 0.057, "L": 54.1, "E": 231.2, "C": 1.02, "FB": 0.06, "FL": 50.01, "FE": 146.76, "FC": 0.53}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "一片 DS6601 最多可以接幾片 I/O 模組？", "ranks": {"A": 2, "V": 1, "F": 2, "B": 2, "L": 1, "E": 1, "C": 1, "FB": 1, "FL": 1, "FE": 1, "FC": 1}, "seconds": {"A": 9.68, "V": 0.05, "L": 54.0, "E": 216.1, "C": 1.04, "FB": 0.07, "FL": 51.81, "FE": 132.61, "FC": 0.53}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6601 的 FPGA 可用多少 LUT 和 DSP？", "ranks": {"A": 1, "V": 22, "F": 3, "B": 5, "L": 7, "E": 1, "C": 1, "FB": 12, "FL": 9, "FE": 6, "FC": 1}, "seconds": {"A": 9.06, "V": 0.063, "L": 54.5, "E": 219.6, "C": 1.04, "FB": 0.07, "FL": 52.4, "FE": 146.37, "FC": 0.53}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6601 加一片 DS6651 要佔幾個插槽？基板要放哪一邊？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 7, "E": 1, "C": 1, "FB": 1, "FL": 10, "FE": 1, "FC": 1}, "seconds": {"A": 14.22, "V": 0.068, "L": 58.0, "E": 225.7, "C": 1.55, "FB": 0.08, "FL": 54.8, "FE": 139.93, "FC": 0.52}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS2642 要裝在 DS2702 20-Slot Unit 的哪幾個插槽？", "ranks": {"A": 2, "V": 2, "F": 2, "B": 2, "L": 7, "E": 2, "C": 2, "FB": 2, "FL": 7, "FE": 1, "FC": 2}, "seconds": {"A": 10.99, "V": 0.082, "L": 53.7, "E": 264.8, "C": 1.09, "FB": 0.07, "FL": 43.43, "FE": 117.85, "FC": 0.55}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "第一片 DS2671 要插在 DS2702 的哪一槽？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 8, "E": 1, "C": 1, "FB": 1, "FL": 12, "FE": 1, "FC": 1}, "seconds": {"A": 8.24, "V": 0.063, "L": 52.0, "E": 237.3, "C": 1.02, "FB": 0.08, "FL": 39.02, "FE": 104.74, "FC": 0.56}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS2702 20-Slot Unit 可以提供給板卡多少功率？", "ranks": {"A": 1, "V": 5, "F": 1, "B": 4, "L": 12, "E": 1, "C": 1, "FB": 5, "FL": 11, "FE": 2, "FC": 1}, "seconds": {"A": 8.46, "V": 0.054, "L": 40.4, "E": 160.4, "C": 0.78, "FB": 0.08, "FL": 39.31, "FE": 105.42, "FC": 0.53}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "Sub-D-to-Hypertac 轉接器一片佔幾個插槽、可以接幾個 Sub-D？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 3, "E": 1, "C": 1, "FB": 1, "FL": 1, "FE": 1, "FC": 1}, "seconds": {"A": 9.15, "V": 0.069, "L": 49.6, "E": 192.5, "C": 1.27, "FB": 0.06, "FL": 44.88, "FE": 117.8, "FC": 0.63}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "FPGA 只接一片 I/O 模組時，前面的 Hypertac 接頭會有部分沒用到嗎？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 1, "E": 1, "C": 1, "FB": 1, "FL": 1, "FE": 1, "FC": 1}, "seconds": {"A": 10.63, "V": 0.067, "L": 47.0, "E": 176.3, "C": 1.19, "FB": 0.07, "FL": 46.52, "FE": 116.16, "FC": 0.65}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6121 的類比輸入範圍和取樣率是多少？", "ranks": {"A": 2, "V": 6, "F": 2, "B": 4, "L": 1, "E": 2, "C": 2, "FB": 4, "FL": 1, "FE": 3, "FC": 2}, "seconds": {"A": 11.75, "V": 0.062, "L": 55.7, "E": 227.7, "C": 1.66, "FB": 0.06, "FL": 47.35, "FE": 124.57, "FC": 0.67}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6242 有幾路類比輸出？電壓範圍多少？", "ranks": {"A": 2, "V": 2, "F": 2, "B": 2, "L": 10, "E": 5, "C": 3, "FB": 2, "FL": 9, "FE": 3, "FC": 3}, "seconds": {"A": 11.54, "V": 0.072, "L": 56.2, "E": 242.5, "C": 1.04, "FB": 0.07, "FL": 49.52, "FE": 146.95, "FC": 0.83}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6201 數位輸出的高電位是從哪裡來的？", "ranks": {"A": 1, "V": 1, "F": 1, "B": 1, "L": 2, "E": 2, "C": 1, "FB": 1, "FL": 2, "FE": 3, "FC": 1}, "seconds": {"A": 8.1, "V": 0.056, "L": 57.6, "E": 241.4, "C": 0.87, "FB": 0.07, "FL": 57.12, "FE": 164.02, "FC": 0.58}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS2671、DS2642 這類卡的訊號要怎麼接到機箱前面？", "ranks": {"A": 2, "V": 13, "F": 3, "B": 5, "L": 8, "E": 3, "C": 7, "FB": 11, "FL": 13, "FE": 2, "FC": 8}, "seconds": {"A": 15.6, "V": 0.072, "L": 37.6, "E": 144.2, "C": 1.16, "FB": 0.12, "FL": 43.67, "FE": 104.38, "FC": 0.64}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6221 的類比輸入範圍和取樣率是多少？", "ranks": {"A": 1, "V": 2, "F": 1, "B": 2, "L": 4, "E": 2, "C": 1, "FB": 2, "FL": 2, "FE": 2, "FC": 1}, "seconds": {"A": 12.13, "V": 0.069, "L": 49.0, "E": 206.4, "C": 1.19, "FB": 0.08, "FL": 44.65, "FE": 126.26, "FC": 0.64}, "done": ["decision", "gemma", "laya", "qwen"]}, {"group": "1130", "date": "11-30", "q": "DS6101 有沒有可以輸出負電壓的類比輸出？", "ranks": {"A": 2, "V": 2, "F": 1, "B": 1, "L": 1, "E": 2, "C": 1, "FB": 2, "FL": 1, "FE": 2, "FC": 1}, "seconds": {"A": 7.63, "V": 0.061, "L": 51.4, "E": 225.4, "C": 1.02, "FB": 0.05, "FL": 57.72, "FE": 166.38, "FC": 0.64}, "done": ["decision", "gemma", "laya", "qwen"]}], "summary": {"recent": {"A": {"n": 11, "top1": 2, "top3": 6, "top10": 8, "found": 11, "worst": 35, "mean": 8.73, "mrr": 0.348, "sec": 11.13}, "V": {"n": 11, "top1": 3, "top3": 5, "top10": 10, "found": 10, "worst": 9, "mean": 3.7, "mrr": 0.422, "sec": 0.09}, "F": {"n": 11, "top1": 4, "top3": 8, "top10": 10, "found": 11, "worst": 12, "mean": 3.55, "mrr": 0.57, "sec": null}, "B": {"n": 11, "top1": 4, "top3": 7, "top10": 9, "found": 9, "worst": 10, "mean": 2.78, "mrr": 0.517, "sec": null}, "L": {"n": 11, "top1": 1, "top3": 4, "top10": 8, "found": 9, "worst": 11, "mean": 4.67, "mrr": 0.274, "sec": 55.1}, "E": {"n": 11, "top1": 2, "top3": 9, "top10": 9, "found": 9, "worst": 3, "mean": 2.22, "mrr": 0.439, "sec": 215.2}, "C": {"n": 11, "top1": 3, "top3": 5, "top10": 8, "found": 9, "worst": 18, "mean": 4.89, "mrr": 0.419, "sec": 0.59}, "FB": {"n": 11, "top1": 3, "top3": 6, "top10": 9, "found": 11, "worst": 16, "mean": 5.64, "mrr": 0.423, "sec": 0.07}, "FL": {"n": 11, "top1": 1, "top3": 4, "top10": 11, "found": 11, "worst": 6, "mean": 3.82, "mrr": 0.348, "sec": 49.34}, "FE": {"n": 11, "top1": 3, "top3": 8, "top10": 10, "found": 11, "worst": 11, "mean": 3.27, "mrr": 0.516, "sec": 135.64}, "FC": {"n": 11, "top1": 3, "top3": 5, "top10": 11, "found": 11, "worst": 6, "mean": 3.45, "mrr": 0.473, "sec": 0.6}}, "1130": {"A": {"n": 24, "top1": 12, "top3": 21, "top10": 24, "found": 24, "worst": 10, "mean": 2.21, "mrr": 0.707, "sec": 10.34}, "V": {"n": 24, "top1": 11, "top3": 18, "top10": 22, "found": 24, "worst": 22, "mean": 3.29, "mrr": 0.645, "sec": 0.06}, "F": {"n": 24, "top1": 12, "top3": 22, "top10": 24, "found": 24, "worst": 4, "mean": 1.75, "mrr": 0.715, "sec": null}, "B": {"n": 24, "top1": 13, "top3": 19, "top10": 24, "found": 24, "worst": 5, "mean": 2, "mrr": 0.708, "sec": null}, "L": {"n": 24, "top1": 6, "top3": 10, "top10": 20, "found": 24, "worst": 13, "mean": 5.75, "mrr": 0.388, "sec": 54.3}, "E": {"n": 24, "top1": 14, "top3": 22, "top10": 24, "found": 24, "worst": 5, "mean": 1.71, "mrr": 0.755, "sec": 230.5}, "C": {"n": 24, "top1": 18, "top3": 22, "top10": 24, "found": 24, "worst": 7, "mean": 1.58, "mrr": 0.843, "sec": 1.04}, "FB": {"n": 24, "top1": 11, "top3": 18, "top10": 22, "found": 24, "worst": 12, "mean": 2.71, "mrr": 0.651, "sec": 0.07}, "FL": {"n": 24, "top1": 8, "top3": 11, "top10": 18, "found": 24, "worst": 17, "mean": 6.42, "mrr": 0.444, "sec": 51.08}, "FE": {"n": 24, "top1": 12, "top3": 23, "top10": 24, "found": 24, "worst": 6, "mean": 1.79, "mrr": 0.715, "sec": 146.85}, "FC": {"n": 24, "top1": 18, "top3": 22, "top10": 24, "found": 24, "worst": 8, "mean": 1.62, "mrr": 0.842, "sec": 0.57}}, "all": {"A": {"n": 35, "top1": 14, "top3": 27, "top10": 32, "found": 35, "worst": 35, "mean": 4.26, "mrr": 0.594, "sec": 10.63}, "V": {"n": 35, "top1": 14, "top3": 23, "top10": 32, "found": 34, "worst": 22, "mean": 3.41, "mrr": 0.575, "sec": 0.07}, "F": {"n": 35, "top1": 16, "top3": 30, "top10": 34, "found": 35, "worst": 12, "mean": 2.31, "mrr": 0.67, "sec": null}, "B": {"n": 35, "top1": 17, "top3": 26, "top10": 33, "found": 33, "worst": 10, "mean": 2.21, "mrr": 0.648, "sec": null}, "L": {"n": 35, "top1": 7, "top3": 14, "top10": 28, "found": 33, "worst": 13, "mean": 5.45, "mrr": 0.352, "sec": 54.5}, "E": {"n": 35, "top1": 16, "top3": 31, "top10": 33, "found": 33, "worst": 5, "mean": 1.85, "mrr": 0.656, "sec": 227.7}, "C": {"n": 35, "top1": 21, "top3": 27, "top10": 32, "found": 33, "worst": 18, "mean": 2.48, "mrr": 0.709, "sec": 1.02}, "FB": {"n": 35, "top1": 14, "top3": 24, "top10": 31, "found": 35, "worst": 16, "mean": 3.63, "mrr": 0.579, "sec": 0.07}, "FL": {"n": 35, "top1": 9, "top3": 15, "top10": 29, "found": 35, "worst": 17, "mean": 5.6, "mrr": 0.414, "sec": 50.01}, "FE": {"n": 35, "top1": 15, "top3": 31, "top10": 34, "found": 35, "worst": 11, "mean": 2.26, "mrr": 0.653, "sec": 146.37}, "FC": {"n": 35, "top1": 21, "top3": 27, "top10": 35, "found": 35, "worst": 8, "mean": 2.2, "mrr": 0.726, "sec": 0.59}}}, "stamp": "2026-12-13 11:27"};
+const M=[
+ {k:'A',n:'A　BM25',s:'A',g:'粗選'},{k:'V',n:'B　向量',s:'B',g:'粗選'},{k:'F',n:'C　合併清單',s:'C',g:'粗選',f:1},
+ {k:'C',n:'A→D　Decision',s:'A→D',g:'重排 A 的前 20 名'},{k:'E',n:'A→E　qwen',s:'A→E',g:'重排 A 的前 20 名'},{k:'B',n:'A→F　Gemma 2',s:'A→F',g:'重排 A 的前 20 名'},{k:'L',n:'A→G　Laya',s:'A→G',g:'重排 A 的前 20 名'},
+ {k:'FC',n:'C→D　Decision',s:'C→D',g:'重排 C 的前 20 名',key:1},{k:'FE',n:'C→E　qwen',s:'C→E',g:'重排 C 的前 20 名'},{k:'FB',n:'C→F　Gemma 2',s:'C→F',g:'重排 C 的前 20 名'},{k:'FL',n:'C→G　Laya',s:'C→G',g:'重排 C 的前 20 名'}];
+const PH={FB:'gemma',FL:'laya',FE:'qwen',FC:'decision'};
+const has=(r,m)=>!PH[m]||r.done.includes(PH[m]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const R=D.rows, S=D.summary.all, N=R.length;
+const within=(m,k)=>R.filter(r=>has(r,m)&&r.ranks[m]!=null&&r.ranks[m]<=k).length;
+const ready=m=>R.every(r=>has(r,m));
+const single=Math.max(within('A',20),within('V',20));
+$('lead').textContent=`我們以 ${N} 題實際技術提問 (其中 24 題來自台灣某轉型使用 dSPACE 的 POWER 大廠專案的實戰問題)，驗證混合檢索 (BM25 關鍵字＋EmbeddingGemma 2 向量語意) 在 199 冊、42,992 頁 dSPACE 英文技術手冊上的成效。系統在本機運作，工程師以中文提問，回答附手冊名稱與頁碼。`;
+$('teaser').innerHTML=`成效摘要：相較於只用關鍵字搜尋，混合檢索讓答案頁進入前 3 名的題數由 <b>${S.A.top3}</b> 題提高到 <b>${S.F.top3}</b> 題 (共 ${N} 題)；再加上重排後，答案頁的最差名次由第 <b>${S.A.worst}</b> 名改善到第 <b>${S.FC.worst}</b> 名${S.FC.found===N?` (${N} 題的答案頁全數找到)`:` (以找得到答案頁的 ${S.FC.found} 題計)`}，重排每題僅增加 <b>${S.FC.sec.toFixed(1)}</b> 秒。`;
+$('credit').textContent=`問題拆解、實驗設計、程式執行與結果審核，都由 LLM (Claude) 完成，工程師提出需求並確認方向；題目全部來自實務，不是為了測試編的考題。`;
+{let h='';const tc=6,tr=3,px=c=>20+c*32,py=r=>17+r*38;
+ for(let r=0;r<7;r++)for(let c=0;c<10;c++){const x=px(c),y=py(r),t=c===tc&&r===tr;
+  h+=`<rect class="pg${t?' hit':''}" x="${x}" y="${y}" width="24" height="30" rx="2" style="animation-delay:${((c+r)*.04).toFixed(2)}s${t?',1.7s':''}"/><path class="ln" d="M${x+5} ${y+9}h14M${x+5} ${y+15}h14M${x+5} ${y+21}h9"/>`}
+ const cx=px(tc)+12,cy=py(tr)+15;
+ let z='';for(let r=0;r<7;r++)for(let c=0;c<10;c++){const x=px(c),y=py(r),t=c===tc&&r===tr,k=t?' zh':'';
+  z+=`<rect class="zp${k}" x="${x}" y="${y}" width="24" height="30" rx="2"/><path class="zl${k}" d="M${x+4} ${y+7}h16M${x+4} ${y+12}h16M${x+4} ${y+22}h16M${x+4} ${y+26}h9"/>`+(t?`<path class="zk" d="M${x+4} ${y+17}h16"/>`:`<path class="zl" d="M${x+4} ${y+17}h16"/>`)}
+ h+=`<defs><clipPath id="lensc"><circle cx="${cx}" cy="${cy}" r="45"/></clipPath></defs>`;
+ h+=`<g class="mag"><circle cx="${cx}" cy="${cy}" r="47" fill="#1a49ea"/><g clip-path="url(#lensc)"><g class="zoom">${z}</g></g><circle cx="${cx}" cy="${cy}" r="47" fill="none" stroke="#fff" stroke-width="5"/><path d="M${cx+35} ${cy+35}l30 30" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>`;
+ h+=`<g class="tag"><rect x="${cx-46}" y="${cy+58}" width="92" height="24" rx="3" fill="#ffc933"/><text x="${cx}" y="${cy+75}" text-anchor="middle">就是這一頁</text></g>`;
+ h+='<path class="sr" d="M20 300h320"/>'+[['42,992','頁',62],['10,800,000+','英文字',180],['31,681','個章節',298]].map(([a,b,x])=>`<text class="sn" data-v="${a}" x="${x}" y="326" text-anchor="middle">${a}</text><text class="sl" x="${x}" y="346" text-anchor="middle">${b}</text>`).join('');
+ $('heroart').innerHTML=h;
+ {const t0=performance.now(),els=[...$('heroart').querySelectorAll('.sn')].map(el=>{const v=el.dataset.v,m=v.match(/[\d,]+/)[0];return{el,v,m,tgt:+m.replace(/,/g,'')}});
+  const step=t=>{const k=Math.min(1,(t-t0)/1800),e=1-Math.pow(1-k,2);els.forEach(o=>{o.el.textContent=o.v.replace(o.m,Math.round(o.tgt*e).toLocaleString('en-US'))});if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}}
+const STEPS=[
+ ['拆解問題','把「找答案」拆成粗選與重排兩段，每一段都能單獨換方法比較。'],
+ ['收集真實題目',`${N} 題實務案例：11/30 整理的 24 題台灣某轉型使用 dSPACE 的 POWER 大廠專案實戰題，加上 12/03–12/11 工程師實際查詢的 11 題；每題標出正確答案頁。`],
+ ['設計對照組',`A、B、C 單用，加上 D–G 各自重排 A 與 C，共 11 種組合；每題各跑一次，共 ${11*N} 次排序。`],
+ ['統一評分','第 1 名、前 3 名、前 10 名題數、最差名次、MRR、每題秒數；速度都在同一台筆電上量。'],
+ ['背景執行，不擋作答','比較在背景跑，工程師照常作答；qwen 另外實測 CPU 與內顯，獨立顯卡用公開數據估算。']];
+$('steps').innerHTML=STEPS.map(([t,p],j)=>`<div style="transition-delay:${j*.12}s"><b>${t}</b><p>${p}</p></div>`).join('');
+const stio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){$('steps').classList.add('on');stio.disconnect()}},{threshold:.2});stio.observe($('steps'));
+$('figs').innerHTML=[[`第 ${S.A.worst} 名 → 第 ${S.FC.worst} 名`,'答案頁的最差名次：只用關鍵字 (A) 對 C→D'],[`${S.A.top3} 題 → ${S.F.top3} 題`,`答案頁在前 3 名的題數：只用關鍵字 (A) 對 C，共 ${N} 題`],[`${S.FC.sec.toFixed(1)} 秒`,'C→D 重排每題多花的時間']].map(([b,s])=>`<div class="fg"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+const qh=Math.round(S.E.sec*N/360)/10;
+const KB=[['199 冊','技術手冊'],['42,992 頁','有內容的頁面'],['10,800,000+','英文字'],['31,681 個','章節標題 (PDF 書籤)'],['15 類','產品分類 (硬體 7、軟體 6、RTMaps、AURELION)']];
+$('kbs').innerHTML=KB.map(([b,s])=>`<div><b data-v="${b}">${b}</b><span>${s}</span></div>`).join('');
+const kio=new IntersectionObserver(es=>{if(!es.some(x=>x.isIntersecting))return;kio.disconnect();
+ $('kbs').querySelectorAll('b').forEach(el=>{const v=el.dataset.v,m=v.match(/[\d,]+/);if(!m)return;const tgt=+m[0].replace(/,/g,''),t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/1200),e=1-Math.pow(1-k,3);el.textContent=v.replace(m[0],Math.round(tgt*e).toLocaleString('en-US'));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})},{threshold:.3});
+kio.observe($('kbs'));
+const HARD=[
+ ['42,992 選 1','大海撈針',`答案常常只在某一頁的一行：一個腳位、一個電壓上限。要從 199 冊手冊裡把那一頁排到前幾名，排到第 20 名就等於沒找到。`],
+ ['中文 → 英文','問法和手冊對不上','客戶用中文口語問，手冊全是英文和 dSPACE 專有術語。例如「故障注入」，手冊裡叫 electrical error simulation，字面完全對不上。'],
+ [`第 ${S.A.worst} 名`,'單一方法一定會失手',`型號、料號 (如 DS2642) 要靠關鍵字，「怎麼接線」這類概念題要靠語意。只用關鍵字，最差排到第 ${S.A.worst} 名；只用向量，有 ${N-S.V.found} 題完全沒找到。`],
+ [`${qh} 小時`,'只用一般辦公電腦',`沒有獨立顯卡，檢索和向量模型都在本機 CPU 與內顯上跑。光是讓本機語言模型 qwen 重排 ${N} 題，就跑了 ${qh} 小時。`]];
+$('hards').innerHTML=HARD.map(([n,t,p],j)=>`<div class="hd2" style="transition-delay:${j*.15}s"><span class="n">${n}</span><span class="t">${t}</span><p>${p}</p></div>`).join('');
+const hio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){$('hards').classList.add('on');hio.disconnect()}},{threshold:.2});hio.observe($('hards'));
+const CARDS=[
+ ['k','最準','C→D',`合併清單後交給 Google 重排。比起 C，第 1 名由 ${S.F.top1} 題增為 ${S.FC.top1} 題，最差名次由第 ${S.F.worst} 名進到第 ${S.FC.worst} 名；代價是前 3 名由 ${S.F.top3} 題降為 ${S.FC.top3} 題，每題多 ${S.FC.sec.toFixed(1)} 秒，要付費。`],
+ ['d','預設','C',`關鍵字與向量結果合併。免費、合併本身不另外花時間，${N} 題有 ${S.F.top3} 題在前 3 名。`],
+ ['','太慢','E',`qwen 在本機重排。夠準，但每題要 ${Math.round(S.FE.sec/60*10)/10}–${Math.round(S.E.sec/60*10)/10} 分鐘，等有獨立顯卡再用。`],
+ ['','不用','G','Laya 在本機重排。排得比不重排還差。']];
+$('cards').innerHTML=CARDS.map(([c,t,b,w],j)=>`<div class="card ${c}" style="transition-delay:${j*.12}s"><p class="hd"><span class="tag">${t}</span><span class="big">${b}</span></p><p class="why">${w}</p></div>`).join('');
+const xr=R.find(r=>r.ranks.A===S.A.worst&&r.ranks.FC!=null);
+if(xr){const mx=Math.max(xr.ranks.A,xr.ranks.V||0,xr.ranks.F||0,xr.ranks.FC);
+ const row=(n,v,k)=>`<div class="exr${k?' k':''}"><span>${n}</span><div class="tk"><i style="--w:${v?Math.max(3,v/mx*100):100}%"></i></div><span class="rk">${v?`第 ${v} 名`:'沒找到'}</span></div>`;
+ $('ex').innerHTML=`<p class="el">一個真實例子：答案頁被排在第幾名 (條越短越好)</p><p class="eq">「${esc(xr.q)}」</p>`+row('A　只用關鍵字',xr.ranks.A)+row('B　只用向量',xr.ranks.V)+row('C　合併清單',xr.ranks.F)+row('C→D　再用 D 重排',xr.ranks.FC,1)
+  +`<p class="el" style="margin-top:10px">這題是關鍵字表現最差的一題：答案頁用語意才找得到，合併後往前，重排後再往前。</p>`;
+ const xio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){$('ex').classList.add('on');xio.disconnect()}},{threshold:.3});xio.observe($('ex'))}
+else $('ex').remove();
+$('caveat').textContent=`限制：樣本只有 ${N} 題，一題差 1、2 名就會改變排名，數字看趨勢就好；${S.FC.found===N?`C 與 C→D 找到全部 ${N} 題的答案頁，部分其他方法仍有沒找到的題，`:`其中有 ${N-S.FC.found} 題所有方法都沒找到，`}最差名次只算有找到的題。以上比較的是答案頁的名次；最終回答另外抽測 12 題，70 個數值都和引用的手冊頁相符 (詳見完整數據)。`;
+const BEN=[
+ ['知識不再只在資深工程師腦中','產品規格、腳位、操作步驟散在上百冊手冊裡，以往要靠熟手才找得到。現在任何工程師用中文提問，就能找到對應的那一頁。',`實測：${N} 題中 ${S.F.top3} 題的答案頁排在前 3 名`],
+ ['每個答案都查得到出處','回答一律附手冊名稱與頁碼，工程師回覆客戶前可以翻到原頁核對，降低報錯規格的風險。','每個數值都附手冊與頁碼'],
+ ['資料留在公司內','文件、索引和預設的檢索流程都在本機執行，不需要把技術文件上傳到雲端；需要送出外部的重排是選配，可以依文件授權決定用不用。','預設方法 C：免費、全程本機'],
+ ['不必先買設備','整套系統在一台沒有獨立顯卡的筆電上運作。先用現有電腦上線，再依數據決定要不要添購硬體。',`預設方法的合併不另外花時間；付費重排每題多 ${S.FC.sec.toFixed(1)} 秒`],
+ ['用數據做決定，不靠感覺','每種方法都在同一組實務題上量過準確度與速度，選哪個方法、值不值得付費、要不要買顯卡，都有數字可以對照。',`${11*N} 次排序的實測紀錄`],
+ ['可以複製到其他文件','做法不綁特定產品：換成其他原廠手冊、內部規範或維修紀錄，流程和評測方式都能沿用；新模型出現時，用同一組題目重測就知道該不該換。','同一套評測可重複使用']];
+$('bens').innerHTML=BEN.map(([t,p,e],j)=>`<div style="transition-delay:${j*.1}s"><b>${t}</b><p>${p}</p><p class="ev">${e}</p></div>`).join('');
+const bio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){$('bens').classList.add('on');bio.disconnect()}},{threshold:.15});bio.observe($('bens'));
+const cio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){$('cards').classList.add('on');cio.disconnect()}},{threshold:.2});cio.observe($('cards'));
+$('mrr-r').textContent=D.summary.recent.F.mrr;$('mrr-o').textContent=D.summary['1130'].F.mrr;
+const cd=(c,k)=>`<span class="code${k?' k':''}">${c}</span>`;
+$('tcpu').textContent=`中位數 ${Math.round(S.E.sec)} 秒`;$('tigpu').textContent=`中位數 ${Math.round(S.FE.sec)} 秒`;
+
+/* verdict */
+const V=[
+ ['1',cd('C→D',1),`快，多 ${S.FC.sec} 秒`,`<b>最好</b>：第 1 名 ${S.FC.top1} 題，前 10 名 ${S.FC.top10} 題，最差第 ${S.FC.worst} 名`,'付費，候選頁內文送 Google','品質優先、內容可外送時用',1],
+ ['2',cd('C',1),'<b>不加時</b>，合併約 0 秒',`很好：前 3 名 ${S.F.top3} 題，最差第 ${S.F.worst} 名`,'免費、本機','<b>預設</b>，CP 值最高',1],
+ ['3',cd('A→E')+' '+cd('C→E'),`太慢：CPU ${Math.round(S.E.sec)} 秒、內顯 ${Math.round(S.FE.sec)} 秒`,`好且穩：A→E 前 3 名 ${S.E.top3} 題，最差第 ${S.E.worst} 名`,'免費、本機','有獨立顯卡 (估 9–14 秒) 再用'],
+ ['4',cd('A→F')+' '+cd('C→F'),'快，約 0.1 秒',`普通：MRR ${S.B.mrr}，略遜於 C`,'免費、本機','只當參考'],
+ ['5',cd('A')+' '+cd('B'),`粗選本身：A ${S.A.sec} 秒、B ${S.V.sec} 秒`,`較差：前 20 名各只涵蓋 ${within('A',20)}、${within('V',20)} 題，漏的題不同`,'免費、本機','不單獨使用'],
+ ['6',cd('A→G')+' '+cd('C→G'),`慢，約 ${Math.round(S.FL.sec)} 秒`,`<b>最差</b>：MRR ${S.FL.mrr}，比不重排還差`,'免費、本機','不用']];
+$('verdict').innerHTML='<thead><tr><th>名次</th><th>方法</th><th>重排加時 (每題，不含粗選)</th><th>品質</th><th>費用與資料去向</th><th>建議</th></tr></thead><tbody>'+V.map((r,j)=>`<tr class="${r[6]?'key':''}" style="transition-delay:${j*.12}s"><td>${r[0]}</td><td style="white-space:nowrap">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')+'</tbody>';
+const vio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){$('verdict').classList.add('on');vio.disconnect()}},{threshold:.2});vio.observe($('verdict'));
+
+/* speed vs quality */
+const P=[
+ {c:'C',sec:0,m:S.F.mrr,dx:10,dy:-9,a:'start',f:1},{c:'C→D',sec:S.FC.sec,m:S.FC.mrr,dx:-11,dy:-9,a:'end',key:1},{c:'A→D',sec:S.C.sec,m:S.C.mrr,dx:11,dy:5,a:'start'},
+ {c:'A→F',sec:S.B.sec??0.1,m:S.B.mrr,dx:11,dy:5,a:'start'},{c:'C→F',sec:S.FB.sec,m:S.FB.mrr,dx:11,dy:5,a:'start'},
+ {c:'A→E（CPU）',sec:S.E.sec,m:S.E.mrr,dx:-11,dy:-9,a:'end'},{c:'C→E（內顯）',sec:S.FE.sec,m:S.FE.mrr,dx:11,dy:17,a:'start'},
+ {c:'E 換 RTX 4060（估計）',sec:11.5,lo:9,hi:14,m:S.E.mrr,dx:0,dy:22,a:'middle',est:1},
+ {c:'C→G',sec:S.FL.sec,m:S.FL.mrr,dx:11,dy:5,a:'start'},{c:'A→G',sec:S.L.sec,m:S.L.mrr,dx:11,dy:5,a:'start'}];
+const sq=$('sq');
+const drawS=()=>{const W=sq.clientWidth,H=sq.clientHeight;if(!W)return;const sm=W<520;
+ const l=sm?34:54,r=sm?14:40,t=26,b=46,X=s=>l+(s<=0.01?0:(Math.log10(s)+2)/5)*(W-l-r),Y=v=>H-b-(v-0.3)/0.45*(H-t-b);
+ let s=`<text x="${l}" y="14">MRR（越高越好）</text>`;
+ for(const v of [0.3,0.4,0.5,0.6,0.7])s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`;
+ s+=`<text x="${X(0)}" y="${H-b+18}" text-anchor="middle">0</text>`;
+ for(const v of [0.1,1,10,100,1000])s+=`<text x="${X(v)}" y="${H-b+18}" text-anchor="middle">${v>=1?v.toLocaleString('en-US'):v}</text>`;
+ s+=`<text x="${W-r}" y="${H-6}" text-anchor="end">重排每題多花的秒數（對數刻度）→</text>`;
+ P.forEach((p,j)=>{const x=X(p.sec),y=Y(p.m),d=`style="transition-delay:${j*.14}s"`;
+  s+=`<g class="pt" ${d}>`+(p.est?`<line x1="${X(p.lo)}" x2="${X(p.hi)}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 2"/>`:(p.f||p.key)?`<path d="M${x-10} ${y+7}V${y-4}l5 5 5-9 5 9 5-5V${y+7}Z" fill="#E0A800" stroke="#8A6400" stroke-width="1.5" stroke-linejoin="round"/>`:`<circle cx="${x}" cy="${y}" r="5.5" fill="var(--mute)"/>`)
+   +`<title>${esc(p.c)}：每題多 ${p.est?'9–14':p.sec} 秒，MRR ${p.m}</title></g>`;
+  if(!sm||p.key||p.f)s+=`<text class="pt lb${p.key?' k':''}" ${d} x="${x+p.dx}" y="${y+p.dy}" text-anchor="${p.a}">${esc(p.c)}</text>`});
+ sq.innerHTML=s};
+new ResizeObserver(drawS).observe(sq);
+const sio=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){requestAnimationFrame(()=>sq.classList.add('on'));sio.disconnect()}},{threshold:.25});sio.observe(sq);
+
+/* recall@k chart */
+const show=new Set(['A','V','F','FC']);
+const curveM=M.filter(m=>ready(m.k));
+$('chips').innerHTML=curveM.map(m=>`<button type="button" class="chip${m.key?' k':m.f?' f':''}" data-k="${m.k}" aria-pressed="${show.has(m.k)}"><i></i>${esc(m.s)}</button>`).join('');
+const rc=$('rc');let first=true;
+const colr=m=>m.key?'var(--acc)':m.f?'var(--ink)':'var(--mute)';
+const drawR=()=>{const W=rc.clientWidth,H=rc.clientHeight;if(!W)return;
+ const l=W<520?30:44,r=W<520?12:120,t=20,b=34,X=k=>l+(k-1)/19*(W-l-r),Y=n=>H-b-(n-10)/(N-10)*(H-t-b);
+ let s='';for(const v of [10,15,20,25,30])s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ s+=`<line x1="${l}" x2="${W-r}" y1="${Y(N)}" y2="${Y(N)}" stroke="var(--sub)" stroke-dasharray="3 3"/><text x="${l-8}" y="${Y(N)+4}" text-anchor="end">${N}</text>`;
+ for(const k of [1,3,5,10,15,20])s+=`<text x="${X(k)}" y="${H-12}" text-anchor="middle">${k}</text>`;
+ s+=`<text x="${W-r}" y="${H-b-8}" text-anchor="end" style="display:${W<520?'none':''}">名次 k →</text>`;
+ const ends=[];
+ for(const m of curveM){if(!show.has(m.k))continue;
+  const pts=Array.from({length:20},(_,i)=>[X(i+1),Y(within(m.k,i+1))]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const len=Math.ceil(pts.reduce((a,p,i)=>i?a+Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]):0,0))+2;
+  s+=`<path class="ln${first&&m.k!=='V'?' draw':''}" d="${d}" stroke="${colr(m)}" stroke-width="${m.key?3:m.f?2.2:1.6}" ${m.k==='V'?'stroke-dasharray="5 4"':`style="--len:${len}"`}><title>${esc(m.s)}</title></path>`;
+  ends.push({m,y:pts[19][1],n:within(m.k,20)})}
+ if(W>=520){ends.sort((a,b)=>a.y-b.y);let last=-99;for(const e of ends){const y=Math.max(e.y+4,last+16);last=y;s+=`<text x="${W-r+8}" y="${y}" style="fill:${colr(e.m)};font-weight:${e.m.key||e.m.f?600:400}">${esc(e.m.s)} ${e.n}</text>`}}
+ const k8=Array.from({length:20},(_,i)=>i+1).find(k=>within('FC',k)>=within('FC',20));
+ if(show.has('FC')&&k8)s+=`<circle cx="${X(k8)}" cy="${Y(within('FC',k8))}" r="6" fill="none" stroke="var(--acc)" stroke-width="2"/><text x="${X(k8)}" y="${Y(N)-8}" text-anchor="middle" style="fill:var(--ink);font-weight:600">C→D：前 ${k8} 名 ${within('FC',k8)} 題</text>`;
+ rc.innerHTML=s;first=false};
+const ro=new ResizeObserver(drawR);ro.observe(rc);
+$('more').addEventListener('toggle',()=>{if($('more').open){first=true;drawR()}});
+for(const b of document.querySelectorAll('#chips .chip'))b.onclick=()=>{const k=b.dataset.k;show.has(k)?show.delete(k):show.add(k);b.setAttribute('aria-pressed',show.has(k));first=true;drawR()};
+$('rnote').textContent=`單用 A 或 B 前 20 名最多找到 ${single} 題；合併成 C 後前 3 名已有 ${within('F',3)} 題。點選下方方法可加入或移除曲線。`;
+
+/* rank race */
+const X2=r=>r==null?97:r>20?89:(r-1)/19*82;
+$('ax').innerHTML=[1,3,5,10,15,20].map(r=>`<span class="${r==3||r==15?'o':''}" style="left:${X2(r)}%">${r}</span>`).join('')+`<span style="left:89%">20+</span><span style="left:97%">沒找到</span>`;
+let g='',race='';
+for(const m of M){if(m.g!==g){g=m.g;race+=`<div class="grp">${esc(g)}</div>`}
+ race+=`<div class="row${m.key||m.f?' key':''}"><div class="nm">${esc(m.n)}</div><div class="trk"><div class="top3"></div><div class="dot none" id="d${m.k}"></div></div><div class="rk" id="r${m.k}"></div></div>`}
+$('race').innerHTML=race;
+let list=R,i=0,timer=null;
+const tally=(id,lim)=>{const seen=list.slice(0,i+1);
+ $(id).innerHTML=M.map(m=>{const rs=seen.filter(r=>has(r,m.k)),c=rs.filter(r=>r.ranks[m.k]!=null&&r.ranks[m.k]<=lim).length,n=rs.length;
+  return `<div class="bar${m.key||m.f?' key':''}"><span>${esc(m.s)}</span><div class="tb"><i style="width:${n?c/n*100:0}%"></i></div><span class="v">${n?`${c} / ${n}`:'執行中'}</span></div>`}).join('')};
+const showQ=()=>{const r=list[i];
+ $('qno').textContent=`${i+1} / ${list.length}`;$('qt').textContent=r.q;
+ $('qm').textContent=`${r.group==='recent'?'近期實際查詢':'11/30 實務題'} · ${r.date}`;
+ for(const m of M){const d=$('d'+m.k),t=$('r'+m.k),ok=has(r,m.k),v=r.ranks[m.k];
+  d.className='dot'+(!ok?' none':v==null?' miss':v<=3?' good':'');d.style.left=X2(v)+'%';t.textContent=!ok?'…':v==null?'—':v}
+ $('pos').value=i;tally('tally',3);tally('tally10',10)};
+const go=n=>{i=(n+list.length)%list.length;showQ()};
+const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='播放'};
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='暫停';if(i>=list.length-1)i=-1;go(i+1);
+ timer=setInterval(()=>{if(i>=list.length-1)return stop();go(i+1)},1800)};
+$('prev').onclick=()=>{stop();go(i-1)};$('next').onclick=()=>{stop();go(i+1)};
+$('pos').oninput=e=>{stop();go(+e.target.value)};
+$('grp').onchange=e=>{stop();list=e.target.value==='all'?R:R.filter(r=>r.group===e.target.value);$('pos').max=list.length-1;go(0)};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+$('pos').max=list.length-1;showQ();
+const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&!timer&&i===0){$('play').click();io.disconnect()}},{threshold:.15});io.observe($('race'));
+
+/* table */
+const cols=[['top1','第 1 名',1],['top3','前 3 名',1],['top10','前 10 名',1],['found','找到',1],['worst','最差名次',-1],['mean','平均名次',-1],['mrr','MRR',1]];
+const tbl=gk=>{const s=D.summary[gk],done=M.filter(m=>s[m.k].n===s.A.n);
+ const best={};for(const [c,,dir] of cols){const v=done.map(m=>s[m.k][c]).filter(x=>x!=null);best[c]=dir>0?Math.max(...v):Math.min(...v)}
+ let h='<thead><tr><th>方法</th><th>題數</th>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'<th>粗選 秒/題</th><th>重排加時 秒/題</th></tr></thead><tbody>';g='';
+ const ab=Math.round((s.A.sec+s.V.sec)*100)/100,coarse=k=>k==='A'?s.A.sec:k==='V'?s.V.sec:/^F/.test(k)?ab:s.A.sec,extra=(k,x)=>k==='A'||k==='V'?'—':k==='F'?'約 0':k==='B'?'約 0.1':x.sec??'—';
+ for(const m of M){const x=s[m.k];if(m.g!==g){g=m.g;h+=`<tr class="sec"><td colspan="11">${esc(g)}</td></tr>`}
+  h+=x.n===s.A.n?`<tr class="${m.key||m.f?'key':''}"><td>${esc(m.n)}</td><td>${x.n}</td>`+cols.map(([c])=>`<td class="${x[c]!=null&&x[c]===best[c]?'best':''}">${x[c]??'—'}</td>`).join('')+`<td>${coarse(m.k)}</td><td>${extra(m.k,x)}</td></tr>`
+  :`<tr><td>${esc(m.n)}</td><td colspan="10" style="text-align:left;color:var(--sub)">背景執行中 (${x.n} / ${s.A.n} 題)，完成後補上</td></tr>`}
+ $('tbl').innerHTML=h+'</tbody>'};
+for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>{for(const o of document.querySelectorAll('#tabs button'))o.setAttribute('aria-pressed',o===b);tbl(b.dataset.g)};
+tbl('all');
+const pend=M.filter(m=>!ready(m.k));
+$('stamp').textContent=`資料更新：${D.stamp}。原始結果存於本機 benchmark 資料夾。`+(pend.length?` 尚未跑完：${pend.map(m=>m.s).join('、')}。`:'');
+}
+</script>
+</body>
+</html>
